@@ -16,6 +16,9 @@ class Subject(BaseModel):
     nota: float | None = None
     cursando: bool = False
     status: str = "locked"
+    # Código de la otra forma de esta materia en el mismo pensum (Cursum trae
+    # LECTOESCRITURA y ESPAÑOL ACADÉMICO juntas): con cursar una basta.
+    equivalent_to: str | None = None
 
 
 class EnrolledOutsidePensum(BaseModel):

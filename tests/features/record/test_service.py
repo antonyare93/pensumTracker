@@ -228,3 +228,38 @@ def test_record_stage_no_pierde_la_matriculada_fuera_del_pensum(session: PortalS
         ("3001234", "CURSO LIBRE")
     ]
     assert [s.code for s in record.subjects if s.cursando] == ["2000300"]
+
+
+# Cursum trae en la misma versión las dos formas de una materia renombrada
+# (513 v9, 516 v6, 522 v8, 506 v5...): solo hay que cursar una.
+PENSUM_CON_PAREJA = _pensum(
+    _item("2539130", "ESPAÑOL ACADÉMICO", credits=3, nivel=2),
+    _item("2564101", "LECTOESCRITURA", credits=3, nivel=2),
+)
+
+
+def test_pareja_aprobada_cubre_a_su_equivalente():
+    passed = _passed(PassedSubject("2539130", "ESPAÑOL ACADÉMICO", 4.1))
+    materias = _por_codigo(merge_curriculum(PENSUM_CON_PAREJA, passed, ()))
+    assert materias["2539130"].equivalent_to is None
+    assert materias["2564101"].equivalent_to == "2539130"
+    # No se marca cursada: sus créditos no se cuentan dos veces.
+    assert materias["2564101"].cursada is False
+
+
+def test_pareja_cubre_en_el_otro_sentido():
+    passed = _passed(PassedSubject("2564101", "LECTOESCRITURA", 3.5))
+    materias = _por_codigo(merge_curriculum(PENSUM_CON_PAREJA, passed, ()))
+    assert materias["2539130"].equivalent_to == "2564101"
+    assert materias["2564101"].equivalent_to is None
+
+
+def test_pareja_sin_cursar_deja_vigente_el_nombre_nuevo():
+    materias = _por_codigo(merge_curriculum(PENSUM_CON_PAREJA, {}, ()))
+    assert materias["2539130"].equivalent_to is None
+    assert materias["2564101"].equivalent_to == "2539130"
+
+
+def test_pareja_en_curso_cubre_a_su_equivalente():
+    materias = _por_codigo(merge_curriculum(PENSUM_CON_PAREJA, {}, {"2564101"}))
+    assert materias["2539130"].equivalent_to == "2564101"
