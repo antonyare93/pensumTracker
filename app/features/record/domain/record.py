@@ -63,12 +63,18 @@ def subject_status(
     subject: Subject,
     unlocked: set[str],
     satisfied: Callable[[str | None], bool],
+    covering: Subject | None = None,
 ) -> str:
     """Estado de una materia: passed, in_progress, not_needed, available o locked."""
     if subject.cursada:
         return "passed"
     if subject.cursando:
         return "in_progress"
+    if covering is not None:
+        # La otra forma de la materia es la que cuenta: esta copia su estado.
+        if covering.cursada:
+            return "passed"
+        return "in_progress" if covering.cursando else "not_needed"
     if all(p in unlocked for p in subject.prerequisites):
         # Una electiva solo está "disponible" si su banco (o el cupo
         # agregado) aún necesita créditos.
@@ -144,13 +150,18 @@ def build_record(
 ) -> AcademicRecord:
     """Expediente con progreso, estados y bancos a partir de las materias."""
     unlocked = {s.code for s in subjects if s.cursada or s.cursando}
+    # Una materia cubierta por su equivalente desbloquea lo mismo que ella.
+    unlocked |= {s.code for s in subjects if s.equivalent_to in unlocked}
     requirements: Mapping[str, int] = bank_requirements or {}
 
     # Progreso hacia el grado: las obligatorias cuentan completas, pero las
     # electivas solo cuentan hasta lo que el programa exige.
     # Preferimos cupos oficiales por banco (pensum ayudame2); si no hay,
     # caemos al agregado total_credits - obligatorias (catálogo Cursum).
-    obligatorias_total = sum(s.credits for s in subjects if s.obligatoria)
+    # La copia de una materia renombrada no se exige dos veces.
+    obligatorias_total = sum(
+        s.credits for s in subjects if s.obligatoria and s.equivalent_to is None
+    )
     obligatorias_passed = sum(s.credits for s in subjects if s.obligatoria and s.cursada)
     electives_passed = sum(s.credits for s in subjects if not s.obligatoria and s.cursada)
     electives_in_progress = sum(
@@ -174,8 +185,14 @@ def build_record(
             return electives_done({n: requirements[n] for n in group}, progress, group)
         return bank_satisfied(bank, subjects, requirements, progress, electives_satisfied)
 
+    by_code = {s.code: s for s in subjects}
     enriched = [
-        s.model_copy(update={"status": subject_status(s, unlocked, satisfied)}) for s in subjects
+        s.model_copy(
+            update={
+                "status": subject_status(s, unlocked, satisfied, by_code.get(s.equivalent_to or ""))
+            }
+        )
+        for s in subjects
     ]
 
     completed_credits = sum(s.credits for s in enriched if s.cursada)

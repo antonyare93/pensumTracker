@@ -12,6 +12,7 @@ from app.features.record.domain.homologation import (
     homologate,
     normalize_name,
     restore_full_names,
+    same_pensum_equivalents,
 )
 from app.features.record.domain.record import build_record
 from app.features.record.schemas import AcademicRecord, EnrolledOutsidePensum, Subject
@@ -46,14 +47,17 @@ def merge_curriculum(
     """Materias del pensum con lo aprobado (directo u homologado) y lo matriculado."""
     if not items:
         return []
-    homologation = homologate(passed, {item.code: item.name for item in items})
+    catalog = {item.code: item.name for item in items}
+    homologation = homologate(passed, catalog)
+    taken = {code for code in catalog if code in passed or code in homologation}
+    equivalents = same_pensum_equivalents(catalog, taken, current)
     subjects: list[Subject] = []
     for item in items:
         code = item.code
-        cursada = code in passed or code in homologation
         # Una nota textual (None) cede ante la nota homologada, como siempre.
         nota = (passed[code].grade if code in passed else None) or homologation.get(code)
-        subjects.append(_subject(item, cursada, nota, code in current))
+        subject = _subject(item, code in taken, nota, code in current)
+        subjects.append(subject.model_copy(update={"equivalent_to": equivalents.get(code)}))
     return subjects
 
 

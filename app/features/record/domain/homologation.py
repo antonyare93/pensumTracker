@@ -3,7 +3,7 @@
 import logging
 import re
 import unicodedata
-from collections.abc import Iterable, Mapping
+from collections.abc import Collection, Iterable, Mapping
 from dataclasses import replace
 from typing import Final
 
@@ -120,3 +120,26 @@ def restore_full_names(
         code: replace(subject, name=full[code]) if code in full else subject
         for code, subject in passed.items()
     }
+
+
+def same_pensum_equivalents(
+    catalog: Mapping[str, str], taken: Collection[str], current: Collection[str]
+) -> dict[str, str]:
+    """Código → código que lo cubre, para las parejas renombradas que el mismo
+    pensum trae dos veces.
+
+    Cubre la que el estudiante aprobó; si no, la que está cursando; si no
+    cursó ninguna, queda vigente el nombre más nuevo (el último de su grupo
+    en NAME_EQUIVALENTS)."""
+    by_name = {normalize_name(name): code for code, name in catalog.items()}
+    covered: dict[str, str] = {}
+    for group in NAME_EQUIVALENTS:
+        codes = [by_name[k] for k in map(normalize_name, group) if k in by_name]
+        if len(codes) < 2:
+            continue
+        keeper = next(
+            (c for c in codes if c in taken),
+            next((c for c in codes if c in current), codes[-1]),
+        )
+        covered.update({c: keeper for c in codes if c != keeper})
+    return covered

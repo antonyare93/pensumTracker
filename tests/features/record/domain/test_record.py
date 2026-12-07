@@ -347,3 +347,39 @@ def test_enfasis_sin_completar_no_cumple_ninguno():
 def test_sin_minimos_no_se_sabe():
     got = _banks_record({"A": 3}, {}, 20)
     assert got == {"A": None}
+
+
+def _twin(code, credits, of):
+    return _subject(code, credits, True).model_copy(update={"equivalent_to": of})
+
+
+def test_equivalente_de_una_aprobada_sale_aprobada_sin_sumar_creditos():
+    subs = [
+        _subject("O1", 4, True, cursada=True),
+        _subject("O2", 4, True, cursada=True),
+        _twin("O2B", 4, "O2"),
+        _subject("E1", 2, False, cursada=True, bank="B"),
+    ]
+    record = _build(subs)
+    assert _statuses(record)["O2B"] == "passed"
+    assert record.completed_credits == 10
+    assert record.graduated is True
+
+
+def test_equivalente_de_una_en_curso_sale_en_curso():
+    subs = [_subject("O1", 4, True, cursando=True), _twin("O1B", 4, "O1")]
+    assert _statuses(_build(subs))["O1B"] == "in_progress"
+
+
+def test_equivalente_de_una_sin_cursar_no_se_requiere():
+    subs = [_subject("O1", 4, True), _twin("O1B", 4, "O1")]
+    assert _statuses(_build(subs))["O1B"] == "not_needed"
+
+
+def test_equivalente_aprobada_desbloquea_sus_dependientes():
+    subs = [
+        _subject("O1", 4, True, cursada=True),
+        _twin("O1B", 4, "O1"),
+        _subject("O3", 2, True, prereqs=["O1B"]),
+    ]
+    assert _statuses(_build(subs))["O3"] == "available"
