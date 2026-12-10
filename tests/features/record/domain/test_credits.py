@@ -56,3 +56,15 @@ def test_regresion_tres_enfasis_no_inflan_el_total():
     minimums = {"FÍSICA": 3, "SOCIO": 9, "PRÁCTICA": 12, "ÉNF A": 15, "ÉNF B": 15, "ÉNF C": 15}
     total, _ = resolve_total_credits(168, SUBJECTS, 5, minimums, 5)
     assert total == 168
+
+
+def test_minimos_toman_el_nombre_del_banco_en_cursum():
+    practica = Subject(
+        code="P",
+        name="P",
+        credits=0,
+        obligatoria=False,
+        elective_bank="ELECTIVAS: PRÁCTICA ACADÉMICA",
+    )
+    _, banks = resolve_total_credits(168, [*SUBJECTS, practica], 6, {"PRÁCTICA ACADÉMICA": 12}, 6)
+    assert banks == {"ELECTIVAS: PRÁCTICA ACADÉMICA": 12}

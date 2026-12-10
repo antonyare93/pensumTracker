@@ -61,3 +61,19 @@ def test_parse_program_versiones_ignora_vacios_y_no_numericos():
     result = parse_program([{"codigo": "1", "versiones": ""}], "1")
     assert result is not None
     assert result.versiones == []
+
+
+def test_version_inexistente_en_cursum_es_aviso_no_error(caplog):
+    caplog.set_level("INFO")
+    no_encontrado = {
+        "message": "Resource not found",
+        "error": "Materias por programa no encontrados",
+    }
+    assert parse_curriculum(no_encontrado) == []
+    assert [r.levelname for r in caplog.records] == ["WARNING"]
+
+
+def test_respuesta_rara_de_cursum_sigue_siendo_error(caplog):
+    caplog.set_level("INFO")
+    assert parse_curriculum("<html>") == []
+    assert [r.levelname for r in caplog.records] == ["ERROR"]
