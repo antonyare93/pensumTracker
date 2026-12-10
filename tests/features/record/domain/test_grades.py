@@ -48,3 +48,16 @@ def test_merge_gana_el_ultimo_semestre():
         "B": PassedSubject("B", "dos", 4.0),
     }
     assert list(merged) == ["A", "B"]
+
+
+def test_texto_no_reconocido_queda_en_el_log(caplog):
+    caplog.set_level("INFO")
+    assert passed_subject("2540600", "INGLÉS VI", "AP") is None
+    assert "2540600" in caplog.text
+    assert "'AP'" in caplog.text
+
+
+def test_nota_numerica_reprobada_no_va_al_log(caplog):
+    caplog.set_level("INFO")
+    passed_subject("2554615", "SIMULACION", "2.5")
+    assert caplog.text == ""

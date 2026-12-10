@@ -1,8 +1,11 @@
 """Regla de nota aprobatoria y unión de materias aprobadas entre semestres."""
 
+import logging
 from collections.abc import Iterable
 from dataclasses import dataclass
 from typing import Final
+
+log = logging.getLogger(__name__)
 
 PASSING_GRADE: Final = 3.0
 
@@ -39,6 +42,9 @@ def passed_subject(code: str, name: str, raw_grade: str) -> PassedSubject | None
     elif raw_grade.upper() in PASSING_TEXT:
         # Aprobada sin nota numérica (p.ej. materias de 0 créditos).
         return PassedSubject(code, name, None)
+    else:
+        # Texto que no reconocemos: puede ser una forma de aprobar que falta en PASSING_TEXT.
+        log.info("passed_subject: nota no reconocida %s (%s) %r", code, name, raw_grade)
     return None
 
 
