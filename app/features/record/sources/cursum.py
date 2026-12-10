@@ -22,6 +22,10 @@ def parse_program(programs: object, program_code: str) -> CursumProgram | None:
 
 
 def parse_curriculum(items: object) -> list[CursumSubject]:
+    if isinstance(items, dict) and items.get("message") == "Resource not found":
+        # Versión que el catálogo lista pero Cursum no tiene: se pide igual al homologar.
+        log.warning("parse_curriculum: cursum no tiene esa versión: %s", items.get("error"))
+        return []
     if not isinstance(items, list):
         log.error(
             "parse_curriculum: cursum no devolvió lista, tipo=%s contenido=%r",

@@ -3,6 +3,7 @@
 import logging
 from collections.abc import Mapping, Sequence
 
+from app.features.record.domain.banks import align_bank_names
 from app.features.record.schemas import Subject
 
 log = logging.getLogger(__name__)
@@ -31,7 +32,8 @@ def resolve_total_credits(
             sum(bank_minimums.values()),
             catalog_total,
         )
-        return catalog_total, dict(bank_minimums)
+        cursum_banks = {s.elective_bank for s in subjects if s.elective_bank}
+        return catalog_total, align_bank_names(bank_minimums, cursum_banks)
 
     log.info(
         "resolve_total_credits: fallback cursum=%d causa=%s | page_version=%s efectiva=%d "
